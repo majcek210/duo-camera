@@ -13,7 +13,7 @@
   // can come back after a drop, and nobody else with the link can take their place.
   let owner = null;
   function myKey() {
-    try { return localStorage.duoRoomKey ??= crypto.randomUUID(); }
+    try { return localStorage['duoRoomKey:' + room] ??= crypto.randomUUID(); } // one per chat, so a host can't use it elsewhere
     catch { return myKey.once ??= crypto.randomUUID(); }
   }
 
@@ -113,7 +113,11 @@
     });
     mine.on('error', (err) => {
       if (peer !== mine) return;
-      if (err.type === 'peer-unavailable') { call = null; return retry('They aren’t there yet. Trying again…'); }
+      if (err.type === 'peer-unavailable') {
+        if (!joining) return; // someone who was turned away has left, which is no reason to stop
+        call = null;
+        return retry('They aren’t there yet. Trying again…');
+      }
       if (!call) retry('Can’t reach the calling service. Trying again…');
     });
     mine.on('disconnected', () => setTimeout(() => { if (peer === mine && mine.disconnected && !mine.destroyed) mine.reconnect(); }, 3000));
