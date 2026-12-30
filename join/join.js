@@ -25,13 +25,15 @@
   let local, peer, call, hostStream, chatStream, chatCall;
   let iceServers = [{ urls: 'stun:stun.cloudflare.com:3478' }];
   let relayed = !RELAY_URL; // true once there is a pass, or none is meant to be used
+  let passedAt = 0;
   async function askRelay() {
-    if (relayed) return;
+    if (!RELAY_URL || (relayed && Date.now() - passedAt < 3_600_000)) return; // passes expire
     try {
       const answer = await fetch(RELAY_URL, { method: 'POST', signal: AbortSignal.timeout(4000) });
       if (!answer.ok) throw Error(`${answer.status} ${await answer.text()}`);
       iceServers = (await answer.json()).iceServers;
       relayed = true;
+      passedAt = Date.now();
     } catch (err) { console.warn('Duo: no relay,', err.message); }
   }
   let running = false, tries = 0, waits = 0, turns = 0, retryTimer = 0, blocker = '';
@@ -54,6 +56,13 @@
     }
   }
   const seated = takeSeat();
+  // Stays the same in a new tab, so the host can free the place an old tab left behind.
+  let who = crypto.randomUUID();
+  try {
+    const kept = JSON.parse(localStorage.getItem('duo-who'));
+    if (kept?.hostId === hostId) who = kept.who;
+    else localStorage.setItem('duo-who', JSON.stringify({ hostId, who }));
+  } catch { /* storage is off */ }
   // The same link opened again takes the call over, since there may be no second place.
   const tabs = new BroadcastChannel('duo-link:' + hostId);
   tabs.onmessage = () => { if (running) finish('Open in another tab', 'You opened this link again, so the call moved there.', 'Bring it back here'); };
@@ -238,7 +247,7 @@
     say(waits ? waiting : 'Calling your friend…');
     // The host answers at once when their camera is on.
     const unanswered = setTimeout(() => { if (call === mine) say(waiting); }, 5000);
-    const mine = call = peer.call(hostId, local, { metadata: { type: 'guest-camera' }, sdpTransform: limitVideo(1000) });
+    const mine = call = peer.call(hostId, local, { metadata: { type: 'guest-camera', who }, sdpTransform: limitVideo(1000) });
     const lost = () => { if (call === mine) retry('Reconnecting…'); };
     const patience = setTimeout(() => { if (call === mine) retry(waiting, true); }, 20000);
     // When the host ends the session, the call closes just before the message that says so.
@@ -296,4 +305,5 @@
     connect();
   };
   addEventListener('pagehide', () => { running = false; peer?.destroy(); });
+  addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); }); // came back with the Back button, call gone
 })();

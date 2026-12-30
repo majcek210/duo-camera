@@ -26,7 +26,7 @@
     $('go').textContent = button ?? '';
   }
   if (room && !joining) return card('This link is not valid', 'Ask for a new one.');
-  if (joining) card('Join the video chat', 'The other side can have up to 3 friends with them. Everyone there sees and hears you.', 'Turn on camera and join');
+  if (joining) card('Join the video chat', 'The other side can have up to 4 friends with them. Everyone there sees and hears you.', 'Turn on camera and join');
 
   function show(stream) {
     $('main').srcObject = stream ?? local;
