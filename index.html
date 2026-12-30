@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>Duo Chat</title>
+<meta name="description" content="A private video chat by link. Bring friends into your side of the call.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<video id="main" class="whole" autoplay playsinline></video>
+<video id="self" class="small" autoplay playsinline muted hidden></video>
+<div id="say" role="status"></div>
+<div id="bar" hidden>
+  <button id="mic">Mute</button><button id="cam">Camera off</button><button id="leave">Leave</button>
+</div>
+<div id="card">
+  <h1 id="title">Video chat by link</h1>
+  <p id="text">Turn on your camera, then send one link to the person you want to talk to..</p>
+  <div id="share" hidden><input id="link" readonly aria-label="Chat link"><button id="copy">Copy</button></div>
+  <button id="go">Turn on camera</button>
+</div>
+<script src="config.js"></script>
+<script src="lib/peerjs.min.js"></script>
+<script src="room.js"></script>
+</html>

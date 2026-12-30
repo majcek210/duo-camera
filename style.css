@@ -1,0 +1,20 @@
+* { box-sizing: border-box }
+html, body { margin: 0; height: 100%; background: #0c1f33; color: #fff; font: 17px/1.5 system-ui, sans-serif }
+video { background: #143150; object-fit: cover }
+#main { position: fixed; inset: 0; width: 100%; height: 100% }
+#main.whole { object-fit: contain }
+.small { position: fixed; bottom: calc(96px + env(safe-area-inset-bottom)); width: clamp(96px, 20vw, 200px); aspect-ratio: 3/4; border-radius: 10px; box-shadow: 0 4px 16px #0006 }
+#self { right: 16px } #self.mirror { transform: scaleX(-1) } #host { left: 16px; aspect-ratio: 1 }
+#card { position: fixed; inset: auto 16px calc(16px + env(safe-area-inset-bottom)); margin: auto; width: fit-content; max-width: min(520px, 100% - 32px); max-height: calc(100% - 32px); overflow: auto; padding: 22px 24px; background: #fff; color: #0c1f33; border-radius: 16px }
+#card h1 { margin: 0 0 6px; font-size: 1.6rem; line-height: 1.2 }
+#card p { margin: 0 0 16px }
+#bar { position: fixed; inset: auto 0 calc(20px + env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; gap: 10px; justify-content: center }
+#say { position: fixed; top: calc(14px + env(safe-area-inset-top)); left: 16px; max-width: min(560px, 100% - 32px); padding: 8px 14px; background: #0c1f33e6; border-radius: 10px }
+#say:empty { display: none }
+button, input { font: inherit }
+button { min-height: 46px; padding: 10px 20px; border: 0; border-radius: 23px; background: #ffd23f; color: #0c1f33; font-weight: 600; cursor: pointer }
+button:hover { background: #ffdf73 } button:disabled { opacity: .5; cursor: default }
+#bar button { background: #fff } #bar button:hover { background: #dbe6f1 } #bar #leave { background: #d92d2d; color: #fff } #bar #leave:hover { background: #b82222 }
+#share { display: flex; gap: 8px } #share input { flex: 1; min-width: 0; padding: 10px 12px; border: 1px solid #9db2c6; border-radius: 10px }
+:focus-visible { outline: 3px solid #ffd23f; outline-offset: 3px } #card :focus-visible { outline-color: #0c1f33 }
+[hidden] { display: none !important }

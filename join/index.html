@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>Join your friend</title>
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<video id="main" autoplay playsinline></video>
+<video id="host" class="small" autoplay playsinline hidden></video>
+<video id="self" class="small mirror" autoplay playsinline muted hidden></video>
+<div id="say" role="status"></div>
+<div id="bar"><button id="sound" hidden>Turn on sound</button></div>
+<div id="card">
+  <h1 id="title">Join your friend’s video chat</h1>
+  <p id="text">Your friend is in a video chat. The person they talk to will see and hear you too.</p>
+  <button id="go">Turn on camera and join</button>
+</div>
+<script src="../config.js"></script>
+<script src="../lib/peerjs.min.js"></script>
+<script src="join.js"></script>
+</html>
