@@ -223,8 +223,10 @@
     const mine = call = peer.call(hostId, local, { metadata: { type: 'guest-camera' }, sdpTransform: limitVideo(1000) });
     const lost = () => { if (call === mine) retry('Reconnecting…'); };
     const patience = setTimeout(() => { if (call === mine) retry('Waiting for your friend to turn on their camera…', true); }, 20000);
-    mine.on('close', lost);
-    mine.on('error', lost);
+    // When the host ends the session, the call closes just before the message that says so.
+    const closed = () => { clearTimeout(patience); if (call === mine) { say('Reconnecting…'); setTimeout(lost, 2500); } };
+    mine.on('close', closed);
+    mine.on('error', closed);
     mine.on('stream', (stream) => {
       clearTimeout(patience);
       if (call !== mine || mine.answered) return;

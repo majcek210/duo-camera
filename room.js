@@ -9,6 +9,14 @@
   let local, peer, call, timer = 0, tries = 0, over = false;
   let iceServers = [{ urls: 'stun:stun.cloudflare.com:3478' }];
 
+  // A chat belongs to the first person who joins. Their browser keeps this key, so they
+  // can come back after a drop, and nobody else with the link can take their place.
+  let owner = null;
+  function myKey() {
+    try { return localStorage.duoRoomKey ??= crypto.randomUUID(); }
+    catch { return myKey.once ??= crypto.randomUUID(); }
+  }
+
   function card(title, text, button) {
     $('card').hidden = !title;
     $('title').textContent = title ?? '';
@@ -78,17 +86,30 @@
     const mine = peer = new Peer(joining ? crypto.randomUUID() : roomId, { ...PEER_OPTIONS, config: { iceServers } });
     mine.on('open', () => {
       if (peer !== mine) return;
-      if (joining) { say('Calling…'); return attach(mine.call(room, local, { metadata: { type: 'room' } })); }
+      if (joining) { say('Calling…'); return attach(mine.call(room, local, { metadata: { type: 'room', key: myKey() } })); }
       if ($('link').value) return;
       $('link').value = location.origin + location.pathname + '?room=' + roomId;
       card('Send this link', 'The chat starts when they open it. Keep this page open.');
       $('share').hidden = false;
     });
     mine.on('call', (incoming) => {
-      if (joining || incoming.metadata?.type !== 'room') return incoming.close();
-      if (call?.peerConnection?.connectionState === 'connected') return incoming.close(); // room for one
+      const { type, key } = incoming.metadata ?? {};
+      if (joining || type !== 'room' || typeof key !== 'string' || key.length < 32) return incoming.close();
+      if (owner !== null && key !== owner) {
+        mine.connect(incoming.peer, { metadata: { type: 'taken' } });
+        return incoming.close();
+      }
+      owner = key;
       incoming.answer(local);
       attach(incoming);
+    });
+    mine.on('connection', (note) => {
+      if (!joining || peer !== mine || note.peer !== room || note.metadata?.type !== 'taken') return note.close();
+      over = true;
+      call = null;
+      mine.destroy();
+      say('');
+      card('Someone else is in this chat', 'Ask for a new link.');
     });
     mine.on('error', (err) => {
       if (peer !== mine) return;
