@@ -83,7 +83,7 @@
   const roomId = room ?? 'room-' + Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => (b % 36).toString(36)).join('');
   function connect() {
     peer?.destroy();
-    const mine = peer = new Peer(joining ? crypto.randomUUID() : roomId, { ...PEER_OPTIONS, config: { iceServers } });
+    const mine = peer = new Peer(joining ? crypto.randomUUID() : roomId, { ...PEER_OPTIONS, config: { iceServers, bundlePolicy: 'max-bundle' } });
     mine.on('open', () => {
       if (peer !== mine) return;
       if (joining) { say('Calling…'); return attach(mine.call(room, local, { metadata: { type: 'room', key: myKey() } })); }

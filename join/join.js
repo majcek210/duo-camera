@@ -216,7 +216,7 @@
     const turn = ++turns;
     await askRelay(); // a pass that was refused before may be there now
     if (!running || turn !== turns) return;
-    const mine = peer = new Peer(seat.id, { ...PEER_OPTIONS, token: seat.token, config: { iceServers } });
+    const mine = peer = new Peer(seat.id, { ...PEER_OPTIONS, token: seat.token, config: { iceServers, bundlePolicy: 'max-bundle' } });
     mine.on('open', () => { if (peer === mine && !call) dial(); });
     mine.on('error', (err) => {
       if (peer !== mine || hostStream) return; // a running call survives signaling trouble
