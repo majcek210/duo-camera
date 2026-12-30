@@ -24,7 +24,17 @@
   };
   let local, peer, call, hostStream, chatStream, chatCall;
   let iceServers = [{ urls: 'stun:stun.cloudflare.com:3478' }];
-  let running = false, tries = 0, waits = 0, retryTimer = 0, blocker = '';
+  let relayed = !RELAY_URL; // true once there is a pass, or none is meant to be used
+  async function askRelay() {
+    if (relayed) return;
+    try {
+      const answer = await fetch(RELAY_URL, { method: 'POST', signal: AbortSignal.timeout(4000) });
+      if (!answer.ok) throw Error(`${answer.status} ${await answer.text()}`);
+      iceServers = (await answer.json()).iceServers;
+      relayed = true;
+    } catch (err) { console.warn('Duo: no relay,', err.message); }
+  }
+  let running = false, tries = 0, waits = 0, turns = 0, retryTimer = 0, blocker = '';
 
   // ---------- this tab's place ----------
   // The host knows a friend by id. After a reload the same id takes the place back. A
@@ -122,9 +132,11 @@
     theirs: 'A VPN or privacy extension in your friend’s browser seems to block the call. Ask them to turn it off for this call.',
     myNetwork: 'Your network seems to block video calls. Try phone data or other Wi-Fi.',
     theirNetwork: 'Your friend’s network seems to block video calls. Ask them to try phone data or other Wi-Fi.',
+    noRelay: 'There is no direct way between your networks, and the relay isn’t available right now. Try phone data or other Wi-Fi, or turn off a VPN.',
     either: 'One of your networks seems to block video calls. Try phone data or other Wi-Fi, or turn off a VPN.'
   };
   function lookForBlocker(pc) {
+    if (!relayed) return 'noRelay';
     const mine = pc.localDescription, theirs = pc.remoteDescription;
     if (!offers(mine, 'host|srflx')) return 'mine';
     if (!offers(theirs, 'host|srflx')) return 'theirs';
@@ -190,8 +202,11 @@
     retryTimer = setTimeout(connect, wait ? 5000 : 1500 * 2 ** (tries - 1));
   }
 
-  function connect() {
+  async function connect() {
     hangUp();
+    const turn = ++turns;
+    await askRelay(); // a pass that was refused before may be there now
+    if (!running || turn !== turns) return;
     const mine = peer = new Peer(seat.id, { ...PEER_OPTIONS, token: seat.token, config: { iceServers } });
     mine.on('open', () => { if (peer === mine && !call) dial(); });
     mine.on('error', (err) => {
@@ -219,18 +234,23 @@
   }
 
   function dial() {
-    say('Calling your friend…');
+    const waiting = 'Waiting for your friend to turn on their camera. The call starts by itself.';
+    say(waits ? waiting : 'Calling your friend…');
+    // The host answers at once when their camera is on.
+    const unanswered = setTimeout(() => { if (call === mine) say(waiting); }, 5000);
     const mine = call = peer.call(hostId, local, { metadata: { type: 'guest-camera' }, sdpTransform: limitVideo(1000) });
     const lost = () => { if (call === mine) retry('Reconnecting…'); };
-    const patience = setTimeout(() => { if (call === mine) retry('Waiting for your friend to turn on their camera…', true); }, 20000);
+    const patience = setTimeout(() => { if (call === mine) retry(waiting, true); }, 20000);
     // When the host ends the session, the call closes just before the message that says so.
-    const closed = () => { clearTimeout(patience); if (call === mine) { say('Reconnecting…'); setTimeout(lost, 2500); } };
+    const closed = () => { clearTimeout(patience); clearTimeout(unanswered); if (call === mine) { say('Reconnecting…'); setTimeout(lost, 2500); } };
     mine.on('close', closed);
     mine.on('error', closed);
     mine.on('stream', (stream) => {
       clearTimeout(patience);
+      clearTimeout(unanswered);
       if (call !== mine || mine.answered) return;
       mine.answered = true;
+      say('Your friend answered. Connecting…');
       watch(mine, () => call === mine, () => {
         tries = waits = 0;
         blocker = '';
@@ -254,7 +274,7 @@
   $('go').onclick = async () => {
     card();
     say('Allow your camera and microphone.');
-    const pass = RELAY_URL && fetch(RELAY_URL, { method: 'POST', signal: AbortSignal.timeout(4000) }).then((r) => r.json()).catch(() => null);
+    const asked = askRelay();
     try { local = await navigator.mediaDevices.getUserMedia(wanted); }
     catch (err) {
       say('');
@@ -267,7 +287,7 @@
     local.getTracks().forEach(watchDevice);
     $('self').srcObject = local;
     $('self').hidden = false;
-    iceServers = (await pass)?.iceServers ?? iceServers;
+    await asked;
     await seated;
     tabs.postMessage('here');
     running = true;
